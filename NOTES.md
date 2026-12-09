@@ -25,6 +25,7 @@ Source of truth for decisions and status. Update on every change.
 - GitHub Actions only (`.github/workflows/build.yml`): JDK 17, Android SDK, Gradle 8.9, AGP 8.5.2, minSdk 24, targetSdk 34.
 - `scripts/get-models.sh` downloads the two models into `www/models/` on the runner (not committed). If that fails, the app tries online, then falls back to **Place here**.
 - Signing secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Without them the build uses a temporary debug key (warning in the log).
+- `setup-android@v3` must have `packages: 'platform-tools'`: its default also asks for the old `tools` package, which no longer exists (first build failed on 9 Dec 2026). AGP downloads platform 34 / build-tools itself.
 - Release tag `build-<run number>`, asset `marks-takas-room.apk`, marked latest.
 - Android wrapper: plain WebView + `WebViewAssetLoader` (https://appassets.androidplatform.net) so camera/mic work; Back button asks the game first (`window.__back`).
 
