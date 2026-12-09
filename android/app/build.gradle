@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release key comes from GitHub Secrets (decoded to app/release.jks by the workflow).
+def releaseKey = file('release.jks')
+
+android {
+    namespace 'com.gnotesamsung7.markstakasroom'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.gnotesamsung7.markstakasroom'
+        minSdk 24
+        targetSdk 34
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as Integer)
+        versionName(System.getenv('APP_VERSION') ?: '1.0.0')
+    }
+
+    signingConfigs {
+        release {
+            if (releaseKey.exists()) {
+                storeFile releaseKey
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig releaseKey.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

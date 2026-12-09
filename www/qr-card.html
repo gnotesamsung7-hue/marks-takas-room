@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mark's Takas Room – QR Card</title>
+<style>
+  @page { size: A6 portrait; margin: 0; }
+  body { margin:0; background:#ddd; font-family:"Trebuchet MS",system-ui,sans-serif; display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px; }
+  .card { width:105mm; height:148mm; background:#fff4df; border:3mm solid #5a3722; border-radius:6mm; box-sizing:border-box;
+          display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:7mm 6mm; color:#3a2418; }
+  h1 { margin:0; font-size:9mm; line-height:1; text-align:center; color:#d9472f; }
+  .sub { font-size:4mm; text-align:center; margin-top:2mm; }
+  #qr { width:66mm; height:66mm; image-rendering:pixelated; background:#fff; padding:2mm; border-radius:3mm; }
+  .steps { font-size:3.6mm; line-height:1.35; text-align:center; }
+  .ver { font-size:3.4mm; color:#8a6a55; }
+  .bar { display:flex; gap:8px; }
+  button { font:inherit; font-weight:700; padding:10px 16px; border:0; border-radius:10px; background:#d9472f; color:#fff; }
+  button.alt { background:#fff4df; color:#3a2418; }
+  @media print { body { background:none; padding:0; } .bar { display:none; } .card { border-radius:0; } }
+</style>
+</head>
+<body>
+  <div class="bar"><button onclick="print()">🖨️ Print</button><button class="alt" onclick="location.href='index.html'">← Back to game</button></div>
+  <div class="card">
+    <div><h1>🗝️ Mark's Takas Room</h1><div class="sub">Takasan ang bahay ni Lola!<br>AR escape room · 1–4 players</div></div>
+    <canvas id="qr"></canvas>
+    <div class="steps">1. Scan with your phone camera<br>2. Download and install the app<br>3. Play together on the same Wi-Fi or hotspot</div>
+    <div class="ver" id="ver">Version …</div>
+  </div>
+<script src="lib/qrcode.js"></script>
+<script>
+  const APK_URL = 'https://github.com/gnotesamsung7-hue/marks-takas-room/releases/latest/download/marks-takas-room.apk';
+  const q = qrcode(0, 'M'); q.addData(APK_URL); q.make();
+  const n = q.getModuleCount(), m = 2, px = 10, c = document.getElementById('qr');
+  c.width = c.height = (n + m * 2) * px;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + m) * px, (r + m) * px, px, px);
+  // version comes from the game itself, so the card never goes out of date
+  fetch('index.html').then(r => r.text()).then(t => {
+    const v = (t.match(/const VERSION = '([^']+)'/) || [])[1];
+    document.getElementById('ver').textContent = v ? `Version ${v} · always downloads the latest` : 'Always downloads the latest version';
+  }).catch(() => { document.getElementById('ver').textContent = 'Always downloads the latest version'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#3b2316">
+<title>Mark's Takas Room</title>
+<style>
+:root{--wood:#3b2316;--wood2:#5a3722;--cream:#fff4df;--ink:#3a2418;--red:#d9472f;--gold:#f2b632;--green:#3a9b4b;--blue:#2f7fc1;--muted:#8a6a55}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);color:var(--ink);font-family:"Trebuchet MS",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px 16px;font-weight:700;color:var(--ink);background:var(--cream);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+button.primary{background:var(--red);color:#fff}
+button.gold{background:var(--gold)}
+button.green{background:var(--green);color:#fff}
+button.ghost{background:rgba(255,255,255,.15);color:#fff;box-shadow:none}
+button:disabled{opacity:.45}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000;z-index:0}
+body.cam-on #cam{display:block}
+#gl,#boxes{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:none;touch-action:none}
+#boxes{pointer-events:none;z-index:2}
+body.in-game #gl,body.in-game #boxes{display:block}
+.screen{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.screen.on{display:flex}
+.paper{background:var(--cream);border-radius:18px;padding:16px;box-shadow:0 6px 20px rgba(0,0,0,.35);margin-bottom:12px}
+h1,h2,h3{margin:.2em 0}
+.muted{color:var(--muted);font-size:.9em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:10px}
+.grow{flex:1}
+/* Title */
+#s-title{justify-content:center;align-items:center;text-align:center;color:#fff;
+ background:radial-gradient(circle at 50% 30%,#8b5a35 0,#3b2316 70%);background-size:cover;background-position:center}
+#s-title.has-art{background-image:linear-gradient(rgba(40,20,10,.45),rgba(40,20,10,.75)),url(art/title-bg.png)}
+.logo{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:.5px;text-shadow:0 4px 0 #1d0f08,0 0 24px rgba(242,182,50,.5);color:var(--gold)}
+.logo small{display:block;font-size:20px;color:#fff;text-shadow:0 2px 0 #1d0f08;margin-top:8px;font-weight:700}
+.capiz{width:120px;height:120px;margin:10px auto 16px;border-radius:12px;background:
+ repeating-linear-gradient(0deg,transparent 0 22px,#6b4128 22px 26px),repeating-linear-gradient(90deg,rgba(255,244,223,.85) 0 22px,#6b4128 22px 26px);
+ border:6px solid #6b4128;box-shadow:0 0 30px rgba(242,182,50,.4);position:relative;font-size:52px;display:flex;align-items:center;justify-content:center}
+.menu{display:flex;flex-direction:column;gap:10px;width:min(320px,90vw);margin-top:16px}
+.menu button{font-size:18px;padding:14px}
+.ver{margin-top:14px;font-size:14px;opacity:.85}
+/* Lobby */
+.stage-card{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#fff;border:3px solid transparent;margin-bottom:8px;cursor:pointer}
+.stage-card.sel{border-color:var(--red);background:#ffe9dc}
+.stage-card .big{font-size:34px}
+.stars{color:var(--gold);letter-spacing:2px}
+.player{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#fff;margin-bottom:6px}
+.dot{width:12px;height:12px;border-radius:50%;background:#bbb;display:inline-block}
+.dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+.qrbox{background:#fff;border-radius:14px;padding:10px;display:flex;justify-content:center}
+.qrbox canvas{width:min(78vw,340px);height:auto;image-rendering:pixelated}
+/* HUD */
+#hud{position:fixed;left:0;right:0;top:0;z-index:6;display:none;padding:max(8px,env(safe-area-inset-top)) 10px 8px;gap:6px;align-items:center;
+ background:linear-gradient(rgba(0,0,0,.55),transparent);color:#fff}
+body.in-game #hud{display:flex}
+#timer{font-size:26px;font-weight:900;min-width:84px;text-shadow:0 2px 0 #000}
+#timer.low{color:#ff7a5c;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.5}}
+.pill{background:rgba(0,0,0,.45);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:700}
+#hud button{padding:8px 10px;font-size:14px}
+#seen{position:fixed;left:10px;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 50px);z-index:6;display:none;gap:6px;flex-wrap:wrap;pointer-events:none}
+body.in-game #seen{display:flex}
+body:not(.in-game) #hintBar{display:none!important}
+#seen span{background:rgba(255,255,255,.85);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700}
+#hintBar{position:fixed;left:10px;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 80px);z-index:6;display:none;background:var(--gold);border-radius:12px;padding:10px 12px;font-weight:700;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+#bottom{position:fixed;left:0;right:0;bottom:0;z-index:6;display:none;flex-direction:column;gap:8px;padding:10px 10px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.6))}
+body.in-game #bottom{display:flex}
+#find{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;color:var(--ink);background:rgba(255,244,223,.95);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;max-width:78vw}
+.chip .place{display:none;margin-top:6px}
+.chip.open .place{display:block}
+.chip .place button{padding:6px 10px;font-size:13px}
+#inv{display:flex;gap:6px;align-items:center;color:#fff;font-weight:700;min-height:46px}
+.item{width:46px;height:46px;border-radius:12px;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:26px;position:relative;overflow:hidden}
+.item img{width:100%;height:100%;object-fit:contain}
+#aim{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid rgba(255,255,255,.8);border-radius:50%;z-index:3;display:none;pointer-events:none}
+body.in-game #aim{display:block}
+/* Panel */
+#panel{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+#panel.on{display:flex}
+#panelBox{width:min(520px,100%);max-height:86vh;overflow:auto;background:var(--cream);border-radius:20px 20px 0 0;padding:16px 16px max(18px,env(safe-area-inset-bottom));animation:up .2s}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.ptitle{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:900}
+.ptitle .em{font-size:38px}
+.ptitle img{width:56px;height:56px;object-fit:contain}
+.clue{background:#fff;border-left:5px solid var(--gold);border-radius:8px;padding:10px;margin:8px 0;font-weight:700}
+.clue.hidden{border-color:#bbb;color:#999;font-weight:400;font-style:italic}
+.slots{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.slots div{width:46px;height:54px;border-radius:10px;background:#fff;border:3px solid var(--wood2);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.keys.sym{grid-template-columns:repeat(4,1fr)}
+.keys button{font-size:22px;padding:12px 0}
+/* Scanner */
+#scanner{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));color:#fff;background:rgba(0,0,0,.15)}
+#scanner.on{display:flex}
+#scanner .frame{width:min(75vw,300px);height:min(75vw,300px);border:4px solid var(--gold);border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.45)}
+/* Teach */
+#s-teach{background:transparent;padding:0;justify-content:space-between}
+#teachTop,#teachBottom{background:rgba(0,0,0,.6);color:#fff;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
+#teachBottom{padding:12px 12px max(12px,env(safe-area-inset-bottom))}
+#teachFrame{align-self:center;width:min(70vw,280px);height:min(70vw,280px);border:4px dashed var(--gold);border-radius:18px}
+#teachList{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
+#teachList .chip{cursor:pointer}
+#teachList .chip.sel{background:var(--gold)}
+#teachGuess{font-size:18px;font-weight:900;min-height:26px}
+/* Sound */
+.snd{display:flex;align-items:center;gap:6px;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.snd .name{flex:1;font-weight:700}
+.snd button{padding:8px 10px}
+.snd .tag{font-size:11px;color:var(--muted)}
+.rec{background:var(--red)!important;color:#fff!important;animation:pulse 1s infinite}
+/* End */
+#s-end{justify-content:center;text-align:center;background:radial-gradient(circle,#6b4128,#2a160c)}
+#endEmoji{font-size:90px}
+/* Toast */
+#toast{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 130px);transform:translateX(-50%);z-index:40;background:rgba(20,10,5,.92);color:#fff;padding:12px 16px;border-radius:14px;font-weight:700;max-width:88vw;text-align:center;display:none}
+#toast.on{display:block;animation:up .2s}
+.back{align-self:flex-start;margin-bottom:10px}
+.help li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="gl"></canvas>
+<canvas id="boxes"></canvas>
+<div id="aim"></div>
+
+<!-- TITLE -->
+<section class="screen on" id="s-title">
+  <div class="capiz">🗝️</div>
+  <div class="logo">Mark's<br>Takas Room<small>Takasan ang bahay ni Lola!</small></div>
+  <div class="menu">
+    <button class="primary" id="btnHost">🏠 Host Game</button>
+    <button class="gold" id="btnJoin">📲 Join Game</button>
+    <button id="btnTeach">🧠 Teach the Camera</button>
+    <button id="btnSound">🎙️ Sound Studio</button>
+    <div class="row"><button class="grow" id="btnShare">📤 Share App</button><button class="grow" id="btnHelp">❓ How to Play</button></div>
+  </div>
+  <div class="ver" id="ver"></div>
+</section>
+
+<!-- HOST LOBBY -->
+<section class="screen" id="s-lobby">
+  <button class="ghost back" data-go="title">← Back</button>
+  <div class="paper">
+    <h2>Choose a stage</h2>
+    <div id="stageList"></div>
+  </div>
+  <div class="paper">
+    <h2>Players <span class="muted">(max 4)</span></h2>
+    <div id="playerList"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="gold grow" id="btnAddPlayer">➕ Add Player</button>
+      <button class="primary grow" id="btnStart">▶ Start Game</button>
+    </div>
+    <p class="muted">All phones must be on the same Wi-Fi, or on the host phone's hotspot. No internet needed. You can also play alone.</p>
+  </div>
+</section>
+
+<!-- ADD PLAYER (host) -->
+<section class="screen" id="s-add">
+  <button class="ghost back" data-go="lobby">← Back</button>
+  <div class="paper col">
+    <h2 id="addTitle">Add Player</h2>
+    <p><b>Step 1:</b> On the other phone, tap <b>Join Game</b> and scan this code.</p>
+    <div class="qrbox" id="offerQr"></div>
+    <p><b>Step 2:</b> Their phone will show a code. Tap below and scan it.</p>
+    <button class="primary" id="btnScanAnswer">📷 Scan Their Code</button>
+    <p class="muted" id="addStatus"></p>
+  </div>
+</section>
+
+<!-- JOIN -->
+<section class="screen" id="s-join">
+  <button class="ghost back" data-go="title">← Back</button>
+  <div class="paper col">
+    <h2>Join Game</h2>
+    <div id="joinStep1">
+      <p><b>Step 1:</b> Ask the host to tap <b>Add Player</b>. Then scan the code on their phone.</p>
+      <button class="primary" id="btnScanOffer">📷 Scan Host Code</button>
+    </div>
+    <div id="joinStep2" style="display:none">
+      <p><b>Step 2:</b> Show this code to the host. They tap <b>Scan Their Code</b>.</p>
+      <div class="qrbox" id="answerQr"></div>
+    </div>
+    <p id="joinStatus" style="font-weight:700"></p>
+  </div>
+</section>
+
+<!-- GAME HUD -->
+<div id="hud">
+  <div id="timer">10:00</div>
+  <div class="pill" id="stageName"></div>
+  <div class="grow"></div>
+  <span id="peerDots"></span>
+  <span class="pill" id="aiBadge">🧠 …</span>
+  <button class="gold" id="btnHint">💡 <span id="hintCount">0</span></button>
+  <button class="ghost" id="btnMenu">☰</button>
+</div>
+<div id="seen"></div>
+<div id="hintBar"></div>
+<div id="bottom">
+  <div id="find"></div>
+  <div id="inv"></div>
+</div>
+
+<!-- END -->
+<section class="screen" id="s-end">
+  <div id="endEmoji">🎉</div>
+  <h1 id="endTitle" style="color:var(--gold)"></h1>
+  <p id="endText" style="color:#fff;font-size:18px"></p>
+  <div class="stars" id="endStars" style="font-size:40px"></div>
+  <div class="menu" style="align-self:center" id="endButtons"></div>
+</section>
+
+<!-- TEACH -->
+<section class="screen" id="s-teach">
+  <div id="teachTop">
+    <div class="row"><button class="ghost" data-go="title">← Back</button><h3 class="grow">Teach the Camera</h3><span class="pill" id="aiBadge2">🧠 …</span></div>
+    <div class="muted" style="color:#eee">Pick a thing. Point the camera at it. Hold <b>Hold to Teach</b> while you walk around it slowly.</div>
+    <div id="teachList"></div>
+  </div>
+  <div id="teachFrame"></div>
+  <div id="teachBottom" class="col">
+    <div id="teachGuess">I see: …</div>
+    <div class="row">
+      <button class="primary grow" id="btnTeachHold" style="font-size:18px;padding:16px">✋ Hold to Teach</button>
+      <button id="btnTeachClear">🗑️ Clear</button>
+    </div>
+  </div>
+</section>
+
+<!-- SOUND STUDIO -->
+<section class="screen" id="s-sound">
+  <button class="ghost back" data-go="title">← Back</button>
+  <div class="paper">
+    <h2>🎙️ Sound Studio</h2>
+    <p class="muted">Tap <b>● Rec</b> to record your own sound (up to 5 seconds). Tap again to stop. Your sounds stay on this phone.</p>
+    <div id="soundList"></div>
+  </div>
+</section>
+
+<!-- SHARE -->
+<section class="screen" id="s-share">
+  <button class="ghost back" data-go="title">← Back</button>
+  <div class="paper col" style="text-align:center">
+    <h2>📤 Share Mark's Takas Room</h2>
+    <p>Scan this to download the latest app.</p>
+    <div class="qrbox" id="shareQr"></div>
+    <p class="muted" style="word-break:break-all" id="shareUrl"></p>
+    <button class="primary" id="btnShareLink">Share Link</button>
+    <button id="btnCard">🖨️ Print QR Card</button>
+  </div>
+</section>
+
+<!-- HELP -->
+<section class="screen" id="s-help">
+  <button class="ghost back" data-go="title">← Back</button>
+  <div class="paper help">
+    <h2>❓ How to Play</h2>
+    <ol>
+      <li>Lola went to the palengke and locked you in! Find the <b>Susi</b> (key) before she comes home.</li>
+      <li>Point your camera around the house. The camera spots real things — sofa, TV, table, ref, electric fan, rice cooker — and puts a clue on them.</li>
+      <li>Tap a clue to look at it, take items, or open locks.</li>
+      <li>Items you find go to the team bag at the bottom. Everyone shares it.</li>
+      <li>In Medium and Hard, each phone sees only part of some clues. Talk to your team!</li>
+      <li>Don't have the thing the game wants? Tap it in the <b>Find</b> list, then tap <b>Place here</b>.</li>
+      <li>Stuck? Tap <b>💡</b> for a hint. Hard mode has only one.</li>
+    </ol>
+    <p><b>Stages:</b> Easy = Sala (10 min). Medium = Kusina (15 min). Hard = Kwarto ni Lola (20 min, wrong codes cost time).</p>
+  </div>
+</section>
+
+<!-- PANEL / SCANNER / TOAST -->
+<div id="panel"><div id="panelBox"></div></div>
+<div id="scanner">
+  <h3 id="scanTitle">Scan code</h3>
+  <div class="frame"></div>
+  <button class="primary" id="btnScanCancel">Cancel</button>
+</div>
+<div id="toast"></div>
+
+<script src="lib/qrcode.js"></script>
+<script src="lib/jsQR.js"></script>
+<script type="module">
+import * as THREE from './lib/three.module.min.js';
+
+/* ================= CONFIG ================= */
+const VERSION = '1.0.0';
+const APP_NAME = "Mark's Takas Room";
+const REPO = 'marks-takas-room';
+const APK_URL = `https://github.com/gnotesamsung7-hue/${REPO}/releases/latest/download/${REPO}.apk`;
+const COCO_URL_LOCAL = 'models/coco/model.json';
+const COCO_URL_WEB = 'https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/model.json';
+const MOB_URL_LOCAL = 'models/mobilenet/model.json';
+const MOB_URL_WEB = 'https://storage.googleapis.com/tfjs-models/tfjs/mobilenet_v1_0.25_224/model.json';
+const SPOT_DIST = 1.8;      // metres from the player where clues float
+const MAX_PLAYERS = 4;
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('#ver').textContent = `v${VERSION}`;
+
+/* ============ WHAT THE CAMERA KNOWS ============ */
+// Built-in (auto) things, with Filipino home names
+const LABELS = {
+  'couch':'Sofa','chair':'Upuan (monobloc)','bed':'Kama','tv':'TV','laptop':'Laptop','dining table':'Mesa',
+  'bowl':'Mangkok','cup':'Baso / Tasa','bottle':'Bote','potted plant':'Halaman ni Lola','refrigerator':'Ref',
+  'microwave':'Microwave','oven':'Oven / Turbo','sink':'Lababo','clock':'Orasan','book':'Libro','remote':'Remote',
+  'cell phone':'Cellphone','toaster':'Toaster','vase':'Plorera'
+};
+// Things you teach the camera (Filipino home items it can't know on its own)
+const TEACH = [
+  ['t:fan','Electric Fan','🌀'],['t:ricecooker','Rice Cooker','🍚'],['t:walis','Walis Tambo','🧹'],
+  ['t:kalendaryo','Kalendaryo','📅'],['t:aparador','Aparador','🗄️'],['t:tabo','Tabo at Timba','🪣'],
+  ['t:pinto','Pinto (door)','🚪'],['t:other','Other stuff (wall, floor)','⬜']
+];
+TEACH.forEach(([id,name]) => LABELS[id] = name);
+const labelName = l => LABELS[l] || l;
+
+/* ================ ITEMS & STAGES ================ */
+const ITEMS = {
+  remote:['📺','Remote'], key:['🔑','Susi (key)'], sandok:['🥄','Sandok'], battery:['🔋','Baterya'], box:['📦','Maliit na Kahon']
+};
+const has = (s,i) => s.inv.includes(i);
+const done = (s,id) => !!s.solved[id];
+const DOOR = {id:'door',name:'Pintuan palabas',emoji:'🚪',model:'door',targets:['*'],showIf:s=>has(s,'key')||done(s,'door'),
+  p:{type:'door',need:'key',before:'Ang pinto palabas! Naka-lock pa.'}};
+
+const STAGES = {
+  easy:{ name:'Easy', room:'Ang Sala', em:'🛋️', stars:1, mins:10, hints:5, penalty:0,
+    intro:'Lumabas si Lola papuntang palengke at na-lock kayo sa sala! Hanapin ang susi bago siya umuwi... at makitang hindi pa kayo naghuhugas ng pinggan.',
+    spots:[
+      {id:'sofa',name:'Sofa ni Lola',emoji:'🛋️',model:'cushion',targets:['couch','chair','bed','t:fan'],
+        p:{type:'take',give:'remote',btn:'👀 Look under the pillow',before:'Sofa na naka-plastic cover pa rin since 1995. May nakaumbok sa ilalim ng unan...',after:'Nakuha niyo ang Remote! Kasama ang tatlong piso at lumang kendi.'}},
+      {id:'tv',name:'TV sa Sala',emoji:'📺',model:'tv',targets:['tv','laptop','cell phone','t:fan','clock'],
+        p:{type:'lock',need:'remote',before:'Patay ang TV. Walang remote, walang teleserye.',after:'Bumukas ang TV! Sigaw ng bida sa teleserye: "Ang sikreto ay... 3... 1... 4!"'}},
+      {id:'tin',name:'Lata ng Biskwit',emoji:'🍪',model:'tin',targets:['dining table','bowl','cup','potted plant','vase','t:ricecooker','bottle'],
+        p:{type:'code',code:'314',before:'Lata ng biskwit na may 3-numerong kandado. Biskwit kaya ang laman?',after:'Hindi biskwit... sinulid at karayom! Pero may SUSI sa ilalim!',give:'key'}},
+      DOOR
+    ],
+    hintList:[
+      [s=>has(s,'remote')||done(s,'tv'),'Tingnan ang Sofa ni Lola. May nakatago sa ilalim ng unan.'],
+      [s=>done(s,'tv'),'Buksan ang TV gamit ang Remote. Tap the TV, then tap "Use Remote".'],
+      [s=>done(s,'tin'),'Ang code ng Lata ng Biskwit ay sinabi ng TV: 3-1-4.'],
+      [s=>done(s,'door'),'Nasa inyo na ang Susi! Hanapin ang Pintuan palabas at buksan.']
+    ]},
+  medium:{ name:'Medium', room:'Ang Kusina', em:'🍚', stars:2, mins:15, hints:3, penalty:20,
+    intro:'Nasa kusina kayo ngayon. Ni-lock ni Lola ang lahat — pati ang rice cooker! May mga clue na isa lang sa inyo ang makakakita. Magtulungan!',
+    spots:[
+      {id:'ref',name:'Ref ni Lola',emoji:'🧊',model:'fridge',targets:['refrigerator','microwave','oven','t:ricecooker','t:fan','sink'],
+        p:{type:'note',before:'Puno ng ref magnet ang pinto. Galing Baguio, Boracay, at sa binyag ng pinsan.',
+          parts:['Magnet na hugis bubuyog: "Unang numero: 2"','Magnet ng Baguio: "Ikalawang numero: 6"']}},
+      {id:'cal',name:'Kalendaryo',emoji:'📅',model:'calendar',targets:['t:kalendaryo','clock','book','tv','laptop','t:fan'],
+        p:{type:'note',before:'Kalendaryo galing sa sari-sari store sa kanto. May bilog na pula.',
+          parts:['Bilog na pula: "Ikatlong numero: 0"','Sulat-kamay ni Lola: "Huling numero: 7. Hulyo, buwan ng kaarawan ko!"']}},
+      {id:'rice',name:'Rice Cooker',emoji:'🍚',model:'ricecooker',targets:['t:ricecooker','bowl','toaster','microwave','oven','cup','dining table'],
+        p:{type:'code',code:'2607',before:'May kandado ang rice cooker?! 4 na numero. Sino ba nag-lock nito?!',after:'Bumukas! Tutong lang ang laman... at isang Sandok!',give:'sandok'}},
+      {id:'jar',name:'Garapon sa Taas',emoji:'🫙',model:'jar',targets:['sink','bottle','vase','potted plant','t:tabo','cup','refrigerator'],
+        p:{type:'lock',need:'sandok',before:'May garapon sa pinakataas na estante. Hindi abot ng kamay! Kailangan ng mahabang panungkit.',after:'Nasungkit gamit ang Sandok! Nasa loob ng garapon: ang SUSI!',give:'key'}},
+      DOOR
+    ],
+    hintList:[
+      [s=>done(s,'rice'),'Ang code ng Rice Cooker ay nasa Ref at Kalendaryo. Bawat phone may ibang nakikita — sabihin sa isa\'t isa!'],
+      [s=>done(s,'rice'),'Rice Cooker code: 2-6-0-7. (Ika-26 ng Hulyo, kaarawan ni Lola.)'],
+      [s=>done(s,'jar'),'Gamitin ang Sandok sa Garapon sa Taas.'],
+      [s=>done(s,'door'),'Nasa inyo na ang Susi! Buksan ang Pintuan palabas.']
+    ]},
+  hard:{ name:'Hard', room:'Kwarto ni Lola', em:'🗄️', stars:3, mins:20, hints:1, penalty:30,
+    intro:'Ang huling kwarto: ang kwarto mismo ni Lola. Amoy katol at naphthalene. Isa lang ang hint. Bawat maling code: bawas 30 segundo!',
+    spots:[
+      {id:'kama',name:'Kama ni Lola',emoji:'🛏️',model:'bed',targets:['bed','couch','chair','t:fan'],
+        p:{type:'take',give:'battery',btn:'👀 Look under the pillow',before:'Kama na may banig sa ibabaw. Parang may matigas sa ilalim ng unan...',after:'Baterya! Kasama ng bente pesos at resibo ng palengke noong 1998.'}},
+      {id:'radyo',name:'Lumang Radyo',emoji:'📻',model:'radio',targets:['tv','laptop','cell phone','remote','clock','t:fan'],
+        p:{type:'lock',need:'battery',before:'Lumang radyo ni Lola. Walang baterya, walang drama sa hapon.',after:'Tumunog ang radyo! DJ: "Para sa mga nakakulong diyan... Tilaok, init, bango, liwanag ng buwan. At ang oras ng paboritong teleserye ni Lola: 8:30!"'}},
+      {id:'album',name:'Photo Album',emoji:'📔',model:'album',targets:['book','dining table','tv','laptop','t:kalendaryo','chair'],
+        p:{type:'note',before:'Lumang photo album. May numero sa likod ng bawat litrato.',
+          parts:['Litrato #1: 🐓 Ang manok ni Lolo','Litrato #2: ☀️ Tanghaling tapat sa probinsya','Litrato #3: 🌺 Sampaguita sa bakuran','Litrato #4: 🌙 Bilog na buwan noong pista']}},
+      {id:'aparador',name:'Aparador',emoji:'🗄️',model:'cabinet',targets:['t:aparador','refrigerator','t:pinto','couch','tv','bed'],
+        p:{type:'code',code:['🐓','☀️','🌺','🌙'],keys:['🐓','☀️','🌺','🌙'],before:'Malaking aparador na may kandadong may 4 na simbolo.',after:'Bumukas ang aparador! Amoy naphthalene. May Maliit na Kahon sa loob.',give:'box'}},
+      {id:'kahon',name:'Maliit na Kahon',emoji:'📦',model:'box',targets:['*'],showIf:s=>has(s,'box')||done(s,'kahon'),
+        p:{type:'code',code:'830',consumes:'box',before:'Kahon ng alahas ni Lola. 3-numerong kandado.',after:'Bumukas! Mga hikaw, lumang barya... at ang SUSI!',give:'key'}},
+      DOOR
+    ],
+    hintList:[
+      [s=>done(s,'aparador'),'Kama → Baterya → Radyo. Ang sagot ng Aparador: 🐓 ☀️ 🌺 🌙. Ang Maliit na Kahon: 8-3-0.']
+    ]}
+};
+const STAGE_ORDER = ['easy','medium','hard'];
+// prepare: normalise codes and give split clue parts a global index
+for (const st of Object.values(STAGES)) {
+  let g = 0;
+  for (const sp of st.spots) {
+    const p = sp.p;
+    if (p.type === 'code') { p.codeArr = Array.isArray(p.code) ? p.code : p.code.split(''); p.keyset = p.keys || '1234567890'.split(''); }
+    if (p.parts) { p.partBase = g; g += p.parts.length; }
+  }
+}
+
+/* ================ TOAST / SCREENS ================ */
+let toastT;
+function toast(msg, ms=2600){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),ms); }
+let current = 'title';
+function show(id){
+  current = id;
+  $$('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+id));
+  const game = id==='game';
+  if(!game && typeof closePanel==='function') closePanel();
+  document.body.classList.toggle('in-game', game);
+  camVisible(game || id==='teach' || scanner.on);
+  if (id==='teach') teachEnter(); else teachLeave();
+  if (id==='sound') renderSound();
+  if (id==='share') renderShare();
+  if (id==='lobby') renderLobby();
+}
+$$('[data-go]').forEach(b=>b.onclick=()=>{ sfx('tap'); show(b.dataset.go); });
+try { const im=new Image(); im.onload=()=>$('#s-title').classList.add('has-art'); im.src='art/title-bg.png'; } catch(e){}
+
+/* ================ STORAGE (IndexedDB) ================ */
+const DB = {
+  _db:null,
+  open(){ if(this._db) return Promise.resolve(this._db);
+    return new Promise((res,rej)=>{ const r=indexedDB.open('takasroom',1);
+      r.onupgradeneeded=()=>{ const d=r.result; d.createObjectStore('sounds'); d.createObjectStore('teach'); };
+      r.onsuccess=()=>{ this._db=r.result; res(r.result); }; r.onerror=()=>rej(r.error); }); },
+  async req(store, mode, fn){ const d=await this.open();
+    return new Promise((res,rej)=>{ const t=d.transaction(store,mode); const rq=fn(t.objectStore(store)); t.oncomplete=()=>res(rq&&rq.result); t.onerror=()=>rej(t.error); }); },
+  put(s,k,v){ return this.req(s,'readwrite',o=>o.put(v,k)); },
+  del(s,k){ return this.req(s,'readwrite',o=>o.delete(k)); },
+  get(s,k){ return this.req(s,'readonly',o=>o.get(k)); },
+  keys(s){ return this.req(s,'readonly',o=>o.getAllKeys()); }
+};
+
+/* ================ SOUND ================ */
+const SFX = [['start','Game start'],['found','Clue found'],['pickup','Item picked up'],['unlock','Lock opened'],
+  ['wrong','Wrong code'],['hint','Hint used'],['tick','Last 10 seconds'],['win','Escaped!'],['lose','Time is up'],['tap','Button tap']];
+const TONES = {
+  start:[[523,.12],[659,.12],[784,.25]], found:[[880,.08],[1175,.15]], pickup:[[660,.08],[990,.14]],
+  unlock:[[392,.1],[523,.1],[659,.1],[1046,.3]], wrong:[[220,.18],[160,.3]], hint:[[740,.1],[740,.1],[988,.2]],
+  tick:[[1200,.05]], win:[[523,.12],[659,.12],[784,.12],[1046,.15],[784,.1],[1046,.4]], lose:[[392,.25],[330,.25],[262,.5]], tap:[[600,.04]]
+};
+let actx = null;
+function ac(){ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
+function tone(seq){ try{ const a=ac(); let t=a.currentTime;
+  for(const [f,d] of seq){ const o=a.createOscillator(), g=a.createGain(); o.type='triangle'; o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.25,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02); t+=d; } }catch(e){} }
+const custom = {}; // event -> object URL
+async function loadCustomSounds(){ try{ for(const k of await DB.keys('sounds')){ const b=await DB.get('sounds',k); if(b){ custom[k]=URL.createObjectURL(b); } } }catch(e){} }
+function sfx(ev){ if(custom[ev]){ const a=new Audio(custom[ev]); a.play().catch(()=>tone(TONES[ev]||TONES.tap)); } else tone(TONES[ev]||TONES.tap); }
+let recState = null;
+function renderSound(){
+  $('#soundList').innerHTML = SFX.map(([k,n])=>`<div class="snd"><div class="name">${n}<div class="tag">${custom[k]?'🎤 Your sound':'Default sound'}</div></div>
+    <button data-play="${k}">▶</button><button data-rec="${k}" class="${recState&&recState.ev===k?'rec':''}">● Rec</button>${custom[k]?`<button data-reset="${k}">↺</button>`:''}</div>`).join('');
+  $$('[data-play]').forEach(b=>b.onclick=()=>sfx(b.dataset.play));
+  $$('[data-rec]').forEach(b=>b.onclick=()=>toggleRec(b.dataset.rec));
+  $$('[data-reset]').forEach(b=>b.onclick=async()=>{ await DB.del('sounds',b.dataset.reset); delete custom[b.dataset.reset]; renderSound(); toast('Back to the default sound'); });
+}
+async function toggleRec(ev){
+  if(recState){ const same=recState.ev===ev; recState.rec.stop(); if(same) return; }
+  let stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ toast('Mic is blocked. Allow the microphone for this app in phone Settings.'); return; }
+  const rec=new MediaRecorder(stream), chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=async()=>{ stream.getTracks().forEach(t=>t.stop()); clearTimeout(recState&&recState.t); recState=null;
+    const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
+    if(blob.size>200){ await DB.put('sounds',ev,blob); custom[ev]=URL.createObjectURL(blob); toast('Saved! Tap ▶ to hear it.'); }
+    renderSound(); };
+  rec.start(); recState={ev,rec,t:setTimeout(()=>rec.state==='recording'&&rec.stop(),5000)}; renderSound();
+}
+loadCustomSounds();
+
+/* ================ CAMERA ================ */
+const cam = { stream:null, video:$('#cam') };
+async function startCam(){
+  if(cam.stream && cam.stream.active) return true;
+  try{
+    cam.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    cam.video.srcObject = cam.stream; await cam.video.play().catch(()=>{}); return true;
+  }catch(e){ toast('Camera is blocked. Allow the camera for this app in phone Settings.',4000); return false; }
+}
+function camVisible(on){ document.body.classList.toggle('cam-on', !!on); }
+
+/* ================ QR (make + scan) ================ */
+function qrCanvas(text, px=6){
+  const q=qrcode(0,'L'); q.addData(text); q.make();
+  const n=q.getModuleCount(), m=4, c=document.createElement('canvas'); c.width=c.height=(n+m*2)*px;
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.fillStyle='#000';
+  for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) g.fillRect((k+m)*px,(r+m)*px,px,px);
+  return c;
+}
+const scanner = { on:false, cb:null, cv:document.createElement('canvas') };
+async function openScanner(title, cb){
+  if(!await startCam()) return;
+  $('#scanTitle').textContent=title; $('#scanner').classList.add('on'); scanner.on=true; scanner.cb=cb; camVisible(true); scanLoop();
+}
+function closeScanner(){ scanner.on=false; $('#scanner').classList.remove('on'); camVisible(current==='game'||current==='teach'); }
+$('#btnScanCancel').onclick=closeScanner;
+function scanLoop(){
+  if(!scanner.on) return;
+  const v=cam.video;
+  if(v.videoWidth){
+    const s=Math.min(1,800/Math.max(v.videoWidth,v.videoHeight)), w=v.videoWidth*s|0, h=v.videoHeight*s|0;
+    scanner.cv.width=w; scanner.cv.height=h; const g=scanner.cv.getContext('2d',{willReadFrequently:true}); g.drawImage(v,0,0,w,h);
+    const r=jsQR(g.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+    if(r && r.data){ const cb=scanner.cb; closeScanner(); sfx('found'); cb(r.data); return; }
+  }
+  setTimeout(scanLoop,180);
+}
+
+/* ================ NETWORK (WebRTC over local Wi-Fi / hotspot) ================ */
+// The phones swap connection codes by QR. No server, no internet.
+const net = { role:'solo', slot:0, peers:{}, pc:null, dc:null };
+const b64 = u8 => { let s=''; for(let i=0;i<u8.length;i++) s+=String.fromCharCode(u8[i]); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+function slimSdp(sdp){ return sdp.split('\r\n').filter(l=>!(l.startsWith('a=candidate')&&/ tcp /i.test(l))).join('\r\n'); }
+async function packCode(kind, slot, sdp){
+  let bytes=new TextEncoder().encode(slimSdp(sdp)), z='p';
+  if(window.CompressionStream){ const st=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw')); bytes=new Uint8Array(await new Response(st).arrayBuffer()); z='z'; }
+  return `TKS1|${kind}|${slot}|${z}|${b64(bytes)}`;
+}
+async function unpackCode(code){
+  const p=String(code).trim().split('|'); if(p[0]!=='TKS1'||p.length<5) throw new Error('Not a Takas Room code');
+  let bytes=unb64(p[4]);
+  if(p[3]==='z'){ const st=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')); bytes=new Uint8Array(await new Response(st).arrayBuffer()); }
+  return { kind:p[1], slot:+p[2], sdp:new TextDecoder().decode(bytes) };
+}
+function waitIce(pc){ return pc.iceGatheringState==='complete' ? Promise.resolve() : new Promise(r=>{ const t=setTimeout(r,3000);
+  pc.addEventListener('icegatheringstatechange',()=>{ if(pc.iceGatheringState==='complete'){ clearTimeout(t); r(); } }); }); }
+function sendTo(peer,msg){ try{ if(peer.dc&&peer.dc.readyState==='open') peer.dc.send(JSON.stringify(msg)); }catch(e){} }
+function broadcast(msg){ Object.values(net.peers).forEach(p=>sendTo(p,msg)); }
+function openPeers(){ return Object.values(net.peers).filter(p=>p.dc&&p.dc.readyState==='open'); }
+
+async function hostCreateOffer(slot){
+  net.role='host';
+  const old=net.peers[slot]; if(old){ try{ old.pc.close(); }catch(e){} }
+  const pc=new RTCPeerConnection({iceServers:[]});
+  const dc=pc.createDataChannel('game',{ordered:true});
+  const peer={slot,pc,dc}; net.peers[slot]=peer;
+  dc.onopen=()=>{ sendTo(peer,{t:'welcome',slot}); toast(`Player ${slot+1} connected!`); sfx('found'); renderLobby(); renderDots();
+    if(current==='add') show('lobby'); if(G) sendTo(peer,{t:'state',s:pubState()}); };
+  dc.onclose=()=>{ toast(`Player ${slot+1} disconnected`); renderLobby(); renderDots(); };
+  dc.onmessage=e=>{ try{ hostOnMsg(peer,JSON.parse(e.data)); }catch(err){} };
+  await pc.setLocalDescription(await pc.createOffer()); await waitIce(pc);
+  return packCode('O', slot, pc.localDescription.sdp);
+}
+async function hostAcceptAnswer(code){
+  const c=await unpackCode(code); if(c.kind!=='A') throw new Error('That is not a Join code');
+  const peer=net.peers[c.slot]; if(!peer) throw new Error('Unknown player');
+  await peer.pc.setRemoteDescription({type:'answer',sdp:c.sdp});
+}
+async function joinWithOffer(code){
+  const c=await unpackCode(code); if(c.kind!=='O') throw new Error('That is not a Host code');
+  if(net.pc){ try{ net.pc.close(); }catch(e){} }
+  const pc=new RTCPeerConnection({iceServers:[]}); net.pc=pc; net.role='client'; net.slot=c.slot;
+  pc.ondatachannel=e=>{ const dc=e.channel; net.dc=dc;
+    dc.onopen=()=>{ $('#joinStatus').textContent='✅ Connected! Waiting for the host to start the game…'; renderDots(); };
+    dc.onclose=()=>{ toast('Lost connection to the host'); renderDots(); };
+    dc.onmessage=ev=>{ try{ clientOnMsg(JSON.parse(ev.data)); }catch(err){} }; };
+  pc.onconnectionstatechange=()=>{ if(pc.connectionState==='failed') $('#joinStatus').textContent='❌ Could not connect. Check that both phones are on the same Wi-Fi or hotspot, then try again.'; };
+  await pc.setRemoteDescription({type:'offer',sdp:c.sdp});
+  await pc.setLocalDescription(await pc.createAnswer()); await waitIce(pc);
+  return packCode('A', c.slot, pc.localDescription.sdp);
+}
+function sendAct(a){ if(net.role==='client'){ if(net.dc&&net.dc.readyState==='open') net.dc.send(JSON.stringify({t:'act',a})); else toast('Not connected to the host'); } else hostApply(a, 0); }
+function hostOnMsg(peer,m){ if(m.t==='act') hostApply(m.a, peer.slot); }
+function clientOnMsg(m){
+  if(m.t==='welcome'){ net.slot=m.slot; }
+  else if(m.t==='state'){ applyState(m.s); }
+  else if(m.t==='fx'){ if(m.sfx) sfx(m.sfx); if(m.msg) toast(m.msg); }
+  else if(m.t==='quit'){ stopLoops(); closePanel(); G=null; lastStatus=null; show('title'); toast('The host ended the game.'); }
+}
+
+/* ================ LOBBY ================ */
+let chosenStage = 'easy';
+function renderLobby(){
+  if(current!=='lobby') return;
+  $('#stageList').innerHTML = STAGE_ORDER.map(k=>{ const s=STAGES[k];
+    return `<div class="stage-card ${k===chosenStage?'sel':''}" data-st="${k}"><div class="big">${s.em}</div><div class="grow"><b>${s.name}: ${s.room}</b>
+    <div class="stars">${'★'.repeat(s.stars)}${'☆'.repeat(3-s.stars)}</div><div class="muted">${s.mins} min · ${s.hints} hint${s.hints>1?'s':''}${s.penalty?` · wrong code −${s.penalty}s`:''}</div></div></div>`; }).join('');
+  $$('.stage-card').forEach(c=>c.onclick=()=>{ chosenStage=c.dataset.st; sfx('tap'); renderLobby(); });
+  const rows=[`<div class="player"><span class="dot on"></span><b>Player 1</b> (You, host)</div>`];
+  for(let s=1;s<MAX_PLAYERS;s++){ const p=net.peers[s]; if(!p) continue; const on=p.dc&&p.dc.readyState==='open';
+    rows.push(`<div class="player"><span class="dot ${on?'on':''}"></span><b>Player ${s+1}</b> ${on?'connected':'waiting…'}</div>`); }
+  $('#playerList').innerHTML=rows.join('');
+  $('#btnAddPlayer').disabled = openPeers().length >= MAX_PLAYERS-1;
+}
+function nextFreeSlot(){ for(let s=1;s<MAX_PLAYERS;s++){ const p=net.peers[s]; if(!p||!p.dc||p.dc.readyState!=='open') return s; } return -1; }
+$('#btnHost').onclick=async()=>{ sfx('tap'); net.role='host'; net.slot=0; show('lobby'); startCam(); };
+$('#btnAddPlayer').onclick=async()=>{
+  const slot=nextFreeSlot(); if(slot<0) return;
+  show('add'); $('#addTitle').textContent=`Add Player ${slot+1}`; $('#offerQr').innerHTML='<p>Making code…</p>'; $('#addStatus').textContent='';
+  await startCam(); // camera first: lets the phones see each other's real Wi-Fi address
+  const code=await hostCreateOffer(slot); $('#offerQr').innerHTML=''; $('#offerQr').appendChild(qrCanvas(code,5));
+};
+$('#btnScanAnswer').onclick=()=>openScanner('Scan the code on their phone', async data=>{
+  try{ await hostAcceptAnswer(data); $('#addStatus').textContent='Connecting…'; }catch(e){ $('#addStatus').textContent='❌ '+e.message+'. Try again.'; }
+});
+$('#btnStart').onclick=()=>{ sfx('tap'); hostStartStage(chosenStage); };
+
+/* ================ JOIN ================ */
+$('#btnJoin').onclick=()=>{ sfx('tap'); $('#joinStep1').style.display=''; $('#joinStep2').style.display='none'; $('#joinStatus').textContent=''; show('join'); };
+$('#btnScanOffer').onclick=()=>openScanner("Scan the host's code", async data=>{
+  try{ $('#joinStatus').textContent='Making your code…'; const ans=await joinWithOffer(data);
+    $('#answerQr').innerHTML=''; $('#answerQr').appendChild(qrCanvas(ans,5)); $('#joinStep1').style.display='none'; $('#joinStep2').style.display='';
+    $('#joinStatus').textContent=`You are Player ${net.slot+1}. Waiting for the host to scan…`;
+  }catch(e){ $('#joinStatus').textContent='❌ '+e.message+'. Try again.'; }
+});
+
+/* ================ GAME STATE (host decides, everyone sees) ================ */
+let G = null;        // shared game state
+let mySpots = {};    // this phone's anchors: id -> {anchored,label}
+let openSpot = null; // panel showing
+let lastStatus = null, lastHintShown = '';
+const stageOf = () => STAGES[G.stage];
+const spotById = id => stageOf().spots.find(s=>s.id===id);
+const visibleSpot = sp => !sp.showIf || sp.showIf(G);
+
+function hostStartStage(stageId){
+  const st=STAGES[stageId];
+  const slots=[0, ...openPeers().map(p=>p.slot)].sort();
+  G={ stage:stageId, status:'play', slots, endAt:Date.now()+st.mins*60000, remain:st.mins*60000, hintsLeft:st.hints, hintsUsed:0,
+      solved:{}, inv:[], given:[], lastHint:'', wrongs:0, ver:1 };
+  broadcastState(); fxAll('start', `${st.name}: ${st.room}`);
+  enterGame();
+}
+function pubState(){ return {...G, remain:Math.max(0,G.endAt-Date.now())}; }
+function broadcastState(){ G.ver++; broadcast({t:'state',s:pubState()}); refreshUI(); }
+function fxAll(s,msg){ broadcast({t:'fx',sfx:s,msg}); if(s) sfx(s); if(msg) toast(msg); }
+function fxOne(slot,s,msg){ if(slot===0){ if(s) sfx(s); if(msg) toast(msg); } else { const p=net.peers[slot]; if(p) sendTo(p,{t:'fx',sfx:s,msg}); } }
+
+function hostApply(a, slot){
+  if(!G || G.status!=='play') return;
+  const who=`Player ${slot+1}`, st=stageOf();
+  if(a.k==='hint'){
+    if(G.hintsLeft<=0){ fxOne(slot,'wrong','No hints left!'); return; }
+    let idx=st.hintList.findIndex((h,i)=>!G.given.includes(i)&&!h[0](G));
+    if(idx<0) idx=st.hintList.findIndex(h=>!h[0](G));
+    if(idx<0){ fxOne(slot,null,'You are almost out! Look for the door.'); return; }
+    G.given.push(idx); G.hintsLeft--; G.hintsUsed++; G.lastHint=st.hintList[idx][1];
+    broadcastState(); fxAll('hint', `💡 ${who} used a hint`); return;
+  }
+  const sp=spotById(a.id); if(!sp || !visibleSpot(sp) || G.solved[sp.id]) return;
+  const p=sp.p;
+  if(a.k==='take' && p.type==='take'){
+    G.solved[sp.id]=true; G.inv.push(p.give); broadcastState(); fxAll('pickup', `${who} found: ${ITEMS[p.give][1]}`);
+  } else if(a.k==='use' && p.type==='lock' && has(G,p.need)){
+    G.solved[sp.id]=true; G.inv.splice(G.inv.indexOf(p.need),1); if(p.give) G.inv.push(p.give);
+    broadcastState(); fxAll('unlock', `${who} opened ${sp.name}!`);
+  } else if(a.k==='code' && p.type==='code'){
+    if((a.v||[]).join('|')===p.codeArr.join('|')){ G.solved[sp.id]=true; if(p.consumes&&has(G,p.consumes)) G.inv.splice(G.inv.indexOf(p.consumes),1); if(p.give) G.inv.push(p.give); broadcastState(); fxAll('unlock', `${who} cracked ${sp.name}!`); }
+    else { G.wrongs++; if(st.penalty){ G.endAt-=st.penalty*1000; } broadcastState(); fxAll('wrong', `Wrong code on ${sp.name}!${st.penalty?` −${st.penalty}s`:''}`); }
+  } else if(a.k==='door' && p.type==='door' && has(G,'key')){
+    G.solved[sp.id]=true; G.status='won'; G.left=Math.max(0,G.endAt-Date.now());
+    broadcastState(); fxAll('win', `${who} opened the door!`);
+  }
+}
+function applyState(s){
+  const isNew = !G || G.stage!==s.stage || (G.status!=='play' && s.status==='play');
+  G={...s, endAt:Date.now()+s.remain};
+  if(isNew && s.status==='play') enterGame(); else refreshUI();
+}
+// host clock
+let lastTick=-1;
+setInterval(()=>{
+  if(!G) return;
+  if(G.status==='play'){
+    const left=Math.max(0,G.endAt-Date.now()), secs=Math.ceil(left/1000);
+    $('#timer').textContent=`${String(Math.floor(secs/60)).padStart(2,'0')}:${String(secs%60).padStart(2,'0')}`;
+    $('#timer').classList.toggle('low', secs<=60);
+    if(secs<=10 && secs>0 && secs!==lastTick){ lastTick=secs; sfx('tick'); }
+    if(net.role!=='client'){
+      if(left<=0){ G.status='lost'; G.left=0; broadcastState(); fxAll('lose','Time is up!'); }
+      else if(Date.now()%5000<260) broadcast({t:'state',s:pubState()});
+    }
+  }
+},250);
+
+/* ================ UI REFRESH ================ */
+function refreshUI(){
+  if(!G) return;
+  const st=stageOf();
+  $('#stageName').textContent=`${st.em} ${st.name}`;
+  $('#hintCount').textContent=G.hintsLeft;
+  // inventory
+  $('#inv').innerHTML = G.inv.length ? '🎒 '+G.inv.map(i=>`<div class="item" title="${ITEMS[i][1]}">${artImg('items/'+i, ITEMS[i][0])}</div>`).join('') : '<span class="muted" style="color:#ddd">🎒 Team bag is empty</span>';
+  // hint banner
+  if(G.lastHint && G.lastHint!==lastHintShown){ lastHintShown=G.lastHint; const hb=$('#hintBar'); hb.textContent='💡 '+G.lastHint; hb.style.display='block'; setTimeout(()=>hb.style.display='none',9000); }
+  if(current==='game') autoSpots();
+  renderFind(); renderDots();
+  if(openSpot) renderPanel();
+  if(G.status!==lastStatus){ const prev=lastStatus; lastStatus=G.status; if((G.status==='won'||G.status==='lost') && prev==='play') setTimeout(showEnd,900); }
+}
+function renderDots(){
+  let html='';
+  if(net.role==='host'){ html=`<span class="dot on"></span> `+openPeers().map(()=>'<span class="dot on"></span>').join(' '); }
+  else if(net.role==='client'){ html=`<span class="dot ${net.dc&&net.dc.readyState==='open'?'on':''}"></span>`; }
+  $('#peerDots').innerHTML=html;
+}
+// optional art: drop PNGs into www/art/ (see ART_PROMPTS.md); emoji is used until then
+const artCache={};
+function artImg(path, emoji){
+  if(artCache[path]===true) return `<img src="art/${path}.png" alt="">`;
+  if(artCache[path]===undefined){ artCache[path]=false; const im=new Image(); im.onload=()=>{ artCache[path]=true; refreshUI(); }; im.src=`art/${path}.png`; }
+  return emoji;
+}
+
+function renderFind(){
+  if(!G) return;
+  const list=stageOf().spots.filter(sp=>visibleSpot(sp) && !(mySpots[sp.id]&&mySpots[sp.id].anchored) && sp.targets[0]!=='*');
+  if(!list.length){ $('#find').innerHTML=''; return; }
+  $('#find').innerHTML = `<div class="chip" style="background:var(--gold)">🔎 Find</div>` + list.map(sp=>{
+    const names=[...new Set(sp.targets.slice(0,3).map(labelName))].join(' / ');
+    return `<div class="chip" data-chip="${sp.id}">${sp.emoji} ${esc(names)}<div class="place"><div class="muted">Wala kayo nito?</div><button class="gold" data-place="${sp.id}">📍 Place here</button></div></div>`; }).join('');
+  $$('[data-chip]').forEach(c=>c.onclick=e=>{ if(e.target.dataset.place) return; c.classList.toggle('open'); });
+  $$('[data-place]').forEach(b=>b.onclick=()=>{ anchorSpot(b.dataset.place,'manual',0,-0.1,true); });
+}
+
+/* ================ PANEL (look at a clue) ================ */
+let entry=[];
+function openPanel(id){ openSpot=id; entry=[]; renderPanel(); $('#panel').classList.add('on'); sfx('tap'); }
+function closePanel(){ openSpot=null; $('#panel').classList.remove('on'); }
+$('#panel').onclick=e=>{ if(e.target.id==='panel') closePanel(); };
+function myPartIndex(){ const i=G.slots.indexOf(net.role==='client'?net.slot:0); return i; }
+function renderPanel(){
+  const box=$('#panelBox');
+  if(openSpot==='__intro'){ const st=stageOf();
+    box.innerHTML=`<div class="ptitle"><span class="em">${st.em}</span>${st.name}: ${st.room}</div><p style="font-size:17px">${st.intro}</p>
+      <div class="clue">📷 Point your camera around the room. When a clue appears, tap it.</div>
+      <button class="primary" style="width:100%" id="pGo">Let's go!</button>`;
+    $('#pGo').onclick=()=>{ closePanel(); askMotion(); }; return; }
+  const sp=spotById(openSpot); if(!sp){ closePanel(); return; }
+  const p=sp.p, solved=!!G.solved[sp.id];
+  let h=`<div class="ptitle">${artImg('objects/'+sp.model, `<span class=em>${sp.emoji}</span>`)} ${sp.name}${solved?' ✅':''}</div>`;
+  h+=`<p style="font-size:17px">${esc(solved&&p.after?p.after:p.before)}</p>`;
+  if(p.parts){ const n=G.slots.length, me=myPartIndex();
+    p.parts.forEach((t,i)=>{ const mine = me<0 || n<=1 || ((p.partBase+i)%n)===me;
+      h+= mine ? `<div class="clue">${esc(t)}</div>` : `<div class="clue hidden">🔒 Another player can see this part. Ask your team!</div>`; }); }
+  if(!solved && G.status==='play'){
+    if(p.type==='take') h+=`<button class="primary" style="width:100%" id="pAct">${p.btn||'Take it'}</button>`;
+    if(p.type==='lock') h+= has(G,p.need) ? `<button class="primary" style="width:100%" id="pAct">Use ${ITEMS[p.need][0]} ${ITEMS[p.need][1]}</button>`
+                                         : `<div class="clue hidden">Parang may kulang... Something is missing.</div>`;
+    if(p.type==='door') h+= has(G,'key') ? `<button class="green" style="width:100%;font-size:20px" id="pAct">🔑 Open the Door!</button>`
+                                         : `<div class="clue hidden">Hanapin ang Susi.</div>`;
+    if(p.type==='code'){
+      const L=p.codeArr.length;
+      h+=`<div class="slots">${Array.from({length:L},(_,i)=>`<div>${entry[i]?esc(entry[i]):''}</div>`).join('')}</div>`;
+      h+=`<div class="keys ${p.keys?'sym':''}">${p.keyset.map(k=>`<button data-key="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+          <div class="row" style="margin-top:8px"><button class="grow" id="pClear">⌫ Clear</button><button class="primary grow" id="pEnter" ${entry.length<L?'disabled':''}>Enter</button></div>`;
+    }
+  }
+  h+=`<button class="ghost" style="width:100%;margin-top:10px;color:var(--ink);background:#e9dcc6" id="pClose">Close</button>`;
+  box.innerHTML=h;
+  $('#pClose').onclick=closePanel;
+  const act=$('#pAct'); if(act) act.onclick=()=>sendAct({k:p.type==='take'?'take':p.type==='lock'?'use':'door', id:sp.id});
+  $$('[data-key]').forEach(b=>b.onclick=()=>{ if(entry.length<p.codeArr.length){ entry.push(b.dataset.key); sfx('tap'); renderPanel(); } });
+  const cl=$('#pClear'); if(cl) cl.onclick=()=>{ entry=[]; renderPanel(); };
+  const en=$('#pEnter'); if(en) en.onclick=()=>{ sendAct({k:'code',id:sp.id,v:entry.slice()}); entry=[]; };
+}
+$('#btnHint').onclick=()=>{ if(!G) return; if(G.hintsLeft<=0){ if(G.lastHint){ $('#hintBar').textContent='💡 '+G.lastHint; $('#hintBar').style.display='block'; setTimeout(()=>$('#hintBar').style.display='none',6000);} else toast('No hints left!'); return; } sendAct({k:'hint'}); };
+$('#btnMenu').onclick=()=>{ const box=$('#panelBox'); openSpot=null;
+  box.innerHTML=`<div class="ptitle">☰ Menu</div><div class="col"><button id="mResume" class="primary">Resume</button><button id="mHelp">How to Play</button><button id="mQuit">Quit to Main Menu</button></div>`;
+  $('#panel').classList.add('on'); $('#mResume').onclick=closePanel; $('#mHelp').onclick=()=>{ closePanel(); showHelpInGame(); }; $('#mQuit').onclick=()=>{ closePanel(); quitGame(); }; };
+function showHelpInGame(){ openSpot=null; $('#panelBox').innerHTML=$('#s-help .help').innerHTML+'<button class="primary" style="width:100%" id="hClose">Close</button>'; $('#panel').classList.add('on'); $('#hClose').onclick=closePanel; }
+function quitGame(){
+  if(net.role==='client'){ try{ net.pc&&net.pc.close(); }catch(e){} }
+  else broadcast({t:'quit'});
+  stopLoops(); G=null; lastStatus=null; show('title'); }
+
+/* ================ END ================ */
+function showEnd(){
+  if(!G || G.status==='play') return;
+  stopLoops(); closePanel();
+  const st=stageOf(), won=G.status==='won';
+  const left=Math.round((G.left||0)/1000);
+  $('#endEmoji').textContent = won?'🎉':'👵';
+  $('#endTitle').textContent = won?'NAKATAKAS KAYO!':'Nakauwi na si Lola!';
+  $('#endText').textContent = won ? `${st.room} — ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left. Hints used: ${G.hintsUsed}.` : 'Huli kayo! Pinaghugas kayo ng pinggan. Try again!';
+  const stars = won ? Math.max(1, 3-G.hintsUsed-(G.wrongs>2?1:0)) : 0;
+  $('#endStars').textContent = won ? '★'.repeat(stars)+'☆'.repeat(3-stars) : '';
+  const nxt=STAGE_ORDER[STAGE_ORDER.indexOf(G.stage)+1];
+  if(net.role==='client') $('#endButtons').innerHTML=`<p style="color:#fff">Waiting for the host…</p><button id="eMenu">Main Menu</button>`;
+  else $('#endButtons').innerHTML=`${won&&nxt?`<button class="primary" id="eNext">Next Stage: ${STAGES[nxt].name} ▶</button>`:''}
+     <button class="gold" id="eAgain">↻ Play Again</button><button id="eLobby">Change Stage / Players</button><button id="eMenu">Main Menu</button>`;
+  const on=(id,f)=>{ const b=$(id); if(b) b.onclick=f; };
+  on('#eNext',()=>hostStartStage(nxt)); on('#eAgain',()=>hostStartStage(G.stage)); on('#eLobby',()=>{ G=null; lastStatus=null; show('lobby'); });
+  on('#eMenu',()=>{ G=null; lastStatus=null; show('title'); });
+  show('end');
+}
+
+/* ================ 3D VIEW ================ */
+const renderer = new THREE.WebGLRenderer({canvas:$('#gl'), alpha:true, antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio)); renderer.setClearColor(0x000000,0);
+const scene = new THREE.Scene();
+const camera3 = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, .05, 50);
+scene.add(new THREE.HemisphereLight(0xfff4df,0x5a3722,1.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.4); sun.position.set(1,3,2); scene.add(sun);
+function resize(){ renderer.setSize(innerWidth,innerHeight,false); camera3.aspect=innerWidth/innerHeight; camera3.updateProjectionMatrix();
+  const b=$('#boxes'); b.width=innerWidth; b.height=innerHeight; }
+addEventListener('resize',resize); resize();
+
+const M = (c,o={}) => new THREE.MeshStandardMaterial({color:c, roughness:.6, ...o});
+function mesh(geo, mat, x=0,y=0,z=0){ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); return m; }
+const box=(w,h,d,c,x,y,z,o)=>mesh(new THREE.BoxGeometry(w,h,d),M(c,o),x,y,z);
+const cyl=(r,h,c,x,y,z,o)=>mesh(new THREE.CylinderGeometry(r,r,h,28),M(c,o),x,y,z);
+function buildModel(kind){
+  const g=new THREE.Group();
+  switch(kind){
+    case 'cushion': g.add(box(.4,.12,.3,0xd9a066,0,.06,0)); g.add(box(.26,.08,.2,0xc0392b,0,.16,0)); g.add(box(.42,.14,.32,0xffffff,0,.07,0,{transparent:true,opacity:.18})); break;
+    case 'tv': g.add(box(.46,.3,.06,0x222222,0,.25,0)); g.add(box(.4,.24,.01,0x113355,0,.25,.031,{emissive:0x112244})); g.add(box(.2,.1,.12,0x5a3722,0,.05,0)); break;
+    case 'tin': g.add(cyl(.15,.12,0x1f5fae,0,.06,0,{metalness:.6,roughness:.3})); g.add(cyl(.155,.02,0xf2b632,0,.125,0,{metalness:.7,roughness:.25})); break;
+    case 'door': g.add(box(.5,.95,.06,0x7a4a2a,0,.475,0)); g.add(box(.6,1.02,.04,0x4a2a17,0,.5,-.03)); g.add(mesh(new THREE.SphereGeometry(.03),M(0xf2b632,{metalness:.8}),.18,.47,.05)); break;
+    case 'fridge': g.add(box(.36,.7,.3,0xf3f3f0,0,.35,0)); g.add(box(.02,.16,.03,0x999999,.14,.5,.16)); [0xe74c3c,0xf1c40f,0x2ecc71,0x3498db].forEach((c,i)=>g.add(box(.05,.05,.02,c,-.1+(i%2)*.09,.42+Math.floor(i/2)*.09,.16))); break;
+    case 'calendar': g.add(box(.3,.4,.01,0xffffff,0,.2,0)); g.add(box(.3,.08,.012,0xc0392b,0,.36,0)); g.add(mesh(new THREE.TorusGeometry(.03,.006,8,24),M(0xc0392b),.05,.15,.01)); break;
+    case 'ricecooker': g.add(cyl(.15,.18,0xf5f5f0,0,.09,0)); g.add(mesh(new THREE.SphereGeometry(.15,24,12,0,Math.PI*2,0,Math.PI/2),M(0xeeeeea),0,.18,0)); g.add(box(.06,.03,.03,0xc0392b,0,.07,.15)); break;
+    case 'jar': g.add(cyl(.12,.24,0x9fd3e6,0,.12,0,{transparent:true,opacity:.55})); g.add(cyl(.125,.04,0xc0392b,0,.26,0)); break;
+    case 'bed': g.add(box(.5,.12,.34,0xb58a5a,0,.06,0)); g.add(box(.5,.02,.34,0xe8c27a,0,.13,0)); g.add(box(.18,.06,.12,0xffffff,0,.17,-.09)); break;
+    case 'radio': g.add(box(.36,.22,.12,0x8b5a2b,0,.11,0)); g.add(mesh(new THREE.CircleGeometry(.07,24),M(0x333333),-.08,.11,.061)); g.add(box(.1,.05,.01,0xf2e6c8,.09,.13,.061)); g.add(cyl(.006,.3,0xaaaaaa,.14,.36,0)); break;
+    case 'album': g.add(box(.32,.06,.24,0x2e7d4f,0,.03,0)); g.add(box(.3,.065,.22,0xfff4df,.01,.03,0)); break;
+    case 'cabinet': g.add(box(.44,.8,.24,0x6b3e1f,0,.4,0)); g.add(box(.01,.7,.01,0x2a160c,0,.42,.121)); g.add(mesh(new THREE.SphereGeometry(.02),M(0xf2b632,{metalness:.8}),-.04,.42,.13)); g.add(mesh(new THREE.SphereGeometry(.02),M(0xf2b632,{metalness:.8}),.04,.42,.13)); break;
+    default: g.add(box(.2,.14,.16,0xc0392b,0,.07,0)); g.add(box(.21,.03,.17,0xf2b632,0,.12,0,{metalness:.6})); // box
+  }
+  return g;
+}
+function labelSprite(text, emoji){
+  const c=document.createElement('canvas'); c.width=512; c.height=128; const x=c.getContext('2d');
+  x.fillStyle='rgba(255,244,223,.95)'; x.beginPath(); x.roundRect(4,14,504,100,50); x.fill(); x.lineWidth=6; x.strokeStyle='#5a3722'; x.stroke();
+  x.font='64px sans-serif'; x.textBaseline='middle'; x.fillText(emoji,24,66);
+  x.fillStyle='#3a2418'; x.font='bold 46px "Trebuchet MS",sans-serif'; x.fillText(text.length>16?text.slice(0,15)+'…':text,110,68);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false})); s.scale.set(.6,.15,1); s.renderOrder=5; return s;
+}
+const spotObjs = {}; // id -> {group, ring, label, model}
+function buildSpotObjects(){
+  for(const k in spotObjs){ scene.remove(spotObjs[k].group); } for(const k in spotObjs) delete spotObjs[k];
+  for(const sp of stageOf().spots){
+    const group=new THREE.Group(), model=buildModel(sp.model); group.add(model);
+    const ring=mesh(new THREE.TorusGeometry(.24,.012,8,48),new THREE.MeshBasicMaterial({color:0xf2b632,transparent:true,opacity:.9}),0,.01,0); ring.rotation.x=Math.PI/2; group.add(ring);
+    const label=labelSprite(sp.name, sp.emoji); label.position.y=.85; group.add(label);
+    // optional art from www/art/objects/<model>.png replaces the 3D shape
+    if(artCache['objects/'+sp.model]===true) new THREE.TextureLoader().load(`art/objects/${sp.model}.png`, tex=>{ tex.colorSpace=THREE.SRGBColorSpace;
+      const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex})); spr.scale.set(.55,.55,1); spr.position.y=.3; group.remove(model); group.add(spr); });
+    else artImg('objects/'+sp.model,'');
+    group.visible=false; group.userData.id=sp.id; scene.add(group);
+    spotObjs[sp.id]={group,ring,model};
+  }
+}
+// device orientation -> camera
+const orient={has:false,a:0,b:0,g:0}, drag={yaw:0,pitch:0};
+addEventListener('deviceorientation',e=>{ if(e.alpha===null) return; orient.has=true; orient.a=e.alpha; orient.b=e.beta; orient.g=e.gamma; });
+async function askMotion(){ try{ if(typeof DeviceOrientationEvent!=='undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); }catch(e){} }
+const _zee=new THREE.Vector3(0,0,1), _eul=new THREE.Euler(), _q0=new THREE.Quaternion(), _q1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5));
+function updateCamera(){
+  if(orient.has){ const D=Math.PI/180, so=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*D;
+    _eul.set(orient.b*D, orient.a*D, -orient.g*D, 'YXZ'); camera3.quaternion.setFromEuler(_eul); camera3.quaternion.multiply(_q1); camera3.quaternion.multiply(_q0.setFromAxisAngle(_zee,-so)); }
+  else { camera3.rotation.set(drag.pitch, drag.yaw, 0, 'YXZ'); }
+}
+// tap / drag
+let ptr=null;
+$('#gl').addEventListener('pointerdown',e=>{ ptr={x:e.clientX,y:e.clientY,moved:false,yaw:drag.yaw,pitch:drag.pitch}; });
+$('#gl').addEventListener('pointermove',e=>{ if(!ptr) return; const dx=e.clientX-ptr.x, dy=e.clientY-ptr.y; if(Math.abs(dx)+Math.abs(dy)>8) ptr.moved=true;
+  if(!orient.has){ drag.yaw=ptr.yaw+dx*.005; drag.pitch=Math.max(-1.3,Math.min(1.3,ptr.pitch+dy*.005)); } });
+$('#gl').addEventListener('pointerup',e=>{ if(ptr && !ptr.moved) tapAt(e.clientX,e.clientY); ptr=null; });
+const ray=new THREE.Raycaster();
+function tapAt(x,y){
+  ray.setFromCamera(new THREE.Vector2(x/innerWidth*2-1, -(y/innerHeight)*2+1), camera3);
+  const objs=Object.values(spotObjs).filter(o=>o.group.visible).map(o=>o.group);
+  const hit=ray.intersectObjects(objs,true)[0]; if(!hit) return;
+  let o=hit.object; while(o && !o.userData.id) o=o.parent; if(o) openPanel(o.userData.id);
+}
+// anchoring: put a clue where the camera sees the real thing (ndc = screen position)
+const _v=new THREE.Vector3();
+function dirFromNdc(nx,ny){ _v.set(nx,ny,.5).unproject(camera3).sub(camera3.position).normalize(); return _v.clone(); }
+function anchorSpot(id,label,nx,ny,announce){
+  const o=spotObjs[id]; if(!o) return;
+  const pos=dirFromNdc(nx,ny).multiplyScalar(SPOT_DIST); pos.y-=.25;
+  const was=mySpots[id]&&mySpots[id].anchored;
+  if(was) o.group.position.lerp(pos,.35); else o.group.position.copy(pos);
+  mySpots[id]={anchored:true,label};
+  if(!was && announce!==false){ const sp=spotById(id); sfx('found'); toast(label==='manual'||label==='*'?`${sp.emoji} ${sp.name} is here!`:`👀 Nakita: ${labelName(label)} → ${sp.emoji} ${sp.name}`); renderFind(); }
+}
+function handleSeen(dets){
+  // dets: [{label, nx, ny}]
+  const used=new Set();
+  const spots=stageOf().spots.filter(visibleSpot);
+  dets.forEach((d,i)=>{ // re-anchor what we already found (follows the real thing as you move)
+    for(const sp of spots){ const m=mySpots[sp.id]; if(!m||!m.anchored||m.label!==d.label) continue;
+      const dir=dirFromNdc(d.nx,d.ny), cur=spotObjs[sp.id].group.position.clone().normalize();
+      if(dir.angleTo(cur)<.6){ anchorSpot(sp.id,d.label,d.nx,d.ny,false); used.add(i); break; } } });
+  dets.forEach((d,i)=>{ if(used.has(i)) return;
+    const sp=spots.find(s=>!(mySpots[s.id]&&mySpots[s.id].anchored) && s.targets.includes(d.label));
+    if(sp){ anchorSpot(sp.id,d.label,d.nx,d.ny,true); used.add(i); } });
+}
+function autoSpots(){ // spots that appear by themselves (door, little box)
+  for(const sp of stageOf().spots){ if(sp.targets[0]==='*' && visibleSpot(sp) && !(mySpots[sp.id]&&mySpots[sp.id].anchored)) anchorSpot(sp.id,'*',0,-.15,true); }
+}
+let raf=0, t0=performance.now();
+function frame(){
+  raf=requestAnimationFrame(frame);
+  updateCamera(); const t=(performance.now()-t0)/1000;
+  for(const [id,o] of Object.entries(spotObjs)){
+    const sp=spotById(id); const m=mySpots[id];
+    o.group.visible = !!(m&&m.anchored&&sp&&visibleSpot(sp));
+    if(!o.group.visible) continue;
+    o.group.lookAt(camera3.position.x, o.group.position.y, camera3.position.z);
+    o.model.position.y = Math.sin(t*2+id.length)*.03;
+    const ok=G&&G.solved[id]; o.ring.material.color.set(ok?0x3a9b4b:0xf2b632); o.ring.scale.setScalar(1+Math.sin(t*4)*.06);
+  }
+  if(G) autoSpots();
+  renderer.render(scene,camera3);
+}
+
+/* ================ RECOGNITION (TensorFlow.js) ================ */
+const AI = { status:'off', coco:null, mob:null, samples:{} };
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+function aiBadge(){ const t={off:'🧠 off',loading:'🧠 loading…',ready:'🧠 ON',fail:'🧠 manual'}[AI.status]; $('#aiBadge').textContent=t; $('#aiBadge2').textContent=t; }
+let aiPromise=null;
+function aiLoad(){
+  if(aiPromise) return aiPromise;
+  AI.status='loading'; aiBadge();
+  aiPromise=(async()=>{
+    try{ if(!window.tf) await loadScript('lib/tf.min.js'); if(!window.cocoSsd) await loadScript('lib/coco-ssd.min.js'); }catch(e){ AI.status='fail'; aiBadge(); return; }
+    try{ await tf.ready(); }catch(e){}
+    try{ AI.coco=await cocoSsd.load({base:'lite_mobilenet_v2',modelUrl:COCO_URL_LOCAL}); }
+    catch(e){ try{ AI.coco=await cocoSsd.load({base:'lite_mobilenet_v2',modelUrl:COCO_URL_WEB}); }catch(e2){ AI.coco=null; } }
+    try{ let m; try{ m=await tf.loadLayersModel(MOB_URL_LOCAL); }catch(e){ m=await tf.loadLayersModel(MOB_URL_WEB); }
+      AI.mob=tf.model({inputs:m.inputs, outputs:m.getLayer('conv_pw_13_relu').output}); }catch(e){ AI.mob=null; }
+    await loadSamples();
+    AI.status=(AI.coco||AI.mob)?'ready':'fail'; aiBadge();
+    if(AI.status==='fail' && current==='game') toast('Smart camera is off. Use the Find list and tap Place here.',5000);
+  })();
+  return aiPromise;
+}
+async function loadSamples(){ try{ for(const k of await DB.keys('teach')){ AI.samples[k]=(await DB.get('teach',k))||[]; } }catch(e){} }
+const cropCv=document.createElement('canvas'); cropCv.width=cropCv.height=224;
+function embedCenter(){ // 256 numbers describing what's in the middle of the camera
+  const v=cam.video; if(!v.videoWidth||!AI.mob) return null;
+  const s=Math.min(v.videoWidth,v.videoHeight)*.6, g=cropCv.getContext('2d',{willReadFrequently:true});
+  g.drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,224,224);
+  return tf.tidy(()=>{ const x=tf.browser.fromPixels(cropCv).toFloat().div(127.5).sub(1).expandDims(0);
+    const f=AI.mob.predict(x).mean([1,2]).squeeze(); return f.div(f.norm().add(1e-6)).dataSync().slice(); });
+}
+function classify(vec){
+  const all=[]; for(const [lab,arr] of Object.entries(AI.samples)) for(const s of arr){ let d=0; for(let i=0;i<vec.length;i++) d+=vec[i]*s[i]; all.push([d,lab]); }
+  if(all.length<3) return null;
+  all.sort((a,b)=>b[0]-a[0]); const top=all.slice(0,5), votes={};
+  top.forEach(([d,l])=>{ votes[l]=(votes[l]||0)+1; });
+  const [best,cnt]=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
+  const sim=top.filter(t=>t[1]===best).reduce((a,t)=>a+t[0],0)/cnt;
+  if(cnt<3 || sim<.78 || best==='t:other') return {label:null,best,sim};
+  return {label:best,best,sim};
+}
+const hasTaught=()=>Object.entries(AI.samples).some(([k,a])=>k!=='t:other'&&a.length>=5);
+let seeT=0, seeing=false;
+async function seeLoop(){
+  if(current!=='game'){ seeing=false; return; }
+  seeT=setTimeout(seeLoop,450);
+  if(seeing || AI.status!=='ready' || !cam.video.videoWidth) return;
+  seeing=true;
+  try{
+    const v=cam.video, W=innerWidth, H=innerHeight, sc=Math.max(W/v.videoWidth,H/v.videoHeight), ox=(W-v.videoWidth*sc)/2, oy=(H-v.videoHeight*sc)/2;
+    const dets=[], boxes=[];
+    if(AI.coco){ const preds=await AI.coco.detect(v,10,.5);
+      for(const p of preds){ if(!LABELS[p.class]) continue; const [bx,by,bw,bh]=p.bbox;
+        const flat=['dining table','bed','couch'].includes(p.class); const cx=(bx+bw/2)*sc+ox, cy=(by+(flat?bh*.25:bh/2))*sc+oy;
+        dets.push({label:p.class,nx:cx/W*2-1,ny:-(cy/H*2-1)}); boxes.push([bx*sc+ox,by*sc+oy,bw*sc,bh*sc,labelName(p.class)]); } }
+    if(AI.mob && hasTaught()){ const vec=embedCenter(); const r=vec&&classify(vec); if(r&&r.label){ dets.push({label:r.label,nx:0,ny:0}); boxes.push([W/2-70,H/2-70,140,140,labelName(r.label)]); } }
+    drawBoxes(boxes);
+    $('#seen').innerHTML=[...new Set(dets.map(d=>labelName(d.label)))].map(n=>`<span>👀 ${esc(n)}</span>`).join('');
+    if(G && G.status==='play') handleSeen(dets);
+  }catch(e){}
+  seeing=false;
+}
+function drawBoxes(list){ const c=$('#boxes'), x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); x.lineWidth=3; x.font='bold 14px sans-serif';
+  for(const [bx,by,bw,bh,name] of list){ x.strokeStyle='rgba(242,182,50,.9)'; x.beginPath(); x.roundRect(bx,by,bw,bh,10); x.stroke();
+    x.fillStyle='rgba(242,182,50,.9)'; const w=x.measureText(name).width+12; x.fillRect(bx,by-20,w,20); x.fillStyle='#3a2418'; x.fillText(name,bx+6,by-5); } }
+
+/* ================ ENTER / LEAVE GAME ================ */
+let wake=null;
+async function enterGame(){
+  closePanel(); mySpots={}; lastStatus='play'; lastHintShown=G.lastHint||'';
+  buildSpotObjects(); show('game'); refreshUI();
+  await startCam(); aiLoad();
+  try{ wake=await navigator.wakeLock?.request('screen'); }catch(e){}
+  cancelAnimationFrame(raf); frame(); clearTimeout(seeT); seeLoop();
+  openSpot='__intro'; renderPanel(); $('#panel').classList.add('on');
+}
+function stopLoops(){ cancelAnimationFrame(raf); clearTimeout(seeT); drawBoxes([]); try{ wake&&wake.release(); }catch(e){} wake=null; }
+
+/* ================ TEACH THE CAMERA ================ */
+let teachSel='t:fan', teachTimer=0, teachOn=false;
+async function teachEnter(){
+  if(teachOn) return; teachOn=true; await startCam(); camVisible(true); renderTeach(); await aiLoad();
+  if(!AI.mob) $('#teachGuess').textContent='❌ Could not load the smart camera. Build the app with the models (see README).';
+  teachGuessLoop();
+}
+function teachLeave(){ if(!teachOn) return; teachOn=false; clearTimeout(teachTimer); }
+function renderTeach(){
+  $('#teachList').innerHTML=TEACH.map(([id,name,em])=>`<div class="chip ${id===teachSel?'sel':''}" data-t="${id}">${em} ${name} <b>(${(AI.samples[id]||[]).length})</b></div>`).join('');
+  $$('[data-t]').forEach(c=>c.onclick=()=>{ teachSel=c.dataset.t; sfx('tap'); renderTeach(); });
+}
+function teachGuessLoop(){
+  if(!teachOn) return; teachTimer=setTimeout(teachGuessLoop,400);
+  if(!AI.mob || holding) return;
+  const v=embedCenter(); if(!v) return; const r=classify(v);
+  $('#teachGuess').textContent = !r ? 'I see: … (teach me at least 5 photos)' : r.label ? `I see: ${labelName(r.label)} (${Math.round(r.sim*100)}%)` : 'I see: nothing I know yet';
+}
+let holding=false, holdT=0;
+async function holdStep(){ if(!holding) return; const v=embedCenter();
+  if(v){ (AI.samples[teachSel]=AI.samples[teachSel]||[]).push(v); renderTeach(); $('#teachGuess').textContent=`Learning ${labelName(teachSel)}… ${AI.samples[teachSel].length} photos`; }
+  holdT=setTimeout(holdStep,180); }
+const hb=$('#btnTeachHold');
+hb.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!AI.mob){ toast('Smart camera is still loading…'); return; } holding=true; sfx('tap'); holdStep(); });
+const stopHold=async()=>{ if(!holding) return; holding=false; clearTimeout(holdT); try{ await DB.put('teach',teachSel,AI.samples[teachSel]||[]); }catch(e){} toast(`Saved ${labelName(teachSel)}: ${(AI.samples[teachSel]||[]).length} photos`); };
+hb.addEventListener('pointerup',stopHold); hb.addEventListener('pointerleave',stopHold); hb.addEventListener('pointercancel',stopHold);
+$('#btnTeachClear').onclick=async()=>{ AI.samples[teachSel]=[]; await DB.del('teach',teachSel); renderTeach(); toast(`Cleared ${labelName(teachSel)}`); };
+$('#btnTeach').onclick=()=>{ sfx('tap'); show('teach'); };
+$('#btnSound').onclick=()=>{ sfx('tap'); show('sound'); };
+$('#btnHelp').onclick=()=>{ sfx('tap'); show('help'); };
+$('#btnShare').onclick=()=>{ sfx('tap'); show('share'); };
+
+/* ================ SHARE ================ */
+function renderShare(){ $('#shareQr').innerHTML=''; const c=qrCanvas(APK_URL,8); c.id='shareCanvas'; $('#shareQr').appendChild(c); $('#shareUrl').textContent=APK_URL; }
+$('#btnShareLink').onclick=async()=>{ try{ if(navigator.share) await navigator.share({title:APP_NAME,text:`Download ${APP_NAME}`,url:APK_URL}); else { await navigator.clipboard.writeText(APK_URL); toast('Link copied!'); } }catch(e){} };
+$('#btnCard').onclick=()=>{ location.href='qr-card.html'; };
+
+/* ================ BACK BUTTON (Android) ================ */
+window.__back=()=>{
+  if(scanner.on){ closeScanner(); return true; }
+  if($('#panel').classList.contains('on')){ closePanel(); return true; }
+  if(current==='game'){ $('#btnMenu').click(); return true; }
+  if(current==='add'){ show('lobby'); return true; }
+  if(current!=='title'){ if(current==='end'){ G=null; lastStatus=null; } show('title'); return true; }
+  return false;
+};
+
+/* ================ TEST HOOKS (used by automated tests only) ================ */
+window.__T={ hostCreateOffer, hostAcceptAnswer, joinWithOffer, hostStartStage, sendAct, anchorSpot, handleSeen, openPanel,
+  get G(){ return G; }, get net(){ return net; }, get mySpots(){ return mySpots; }, STAGES, APK_URL, VERSION, show, classify, AI };
+</script>
+</body>
+</html>
